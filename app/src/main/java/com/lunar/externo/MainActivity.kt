@@ -16,7 +16,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import rikka.shizuku.Shizuku
 import java.io.File
-import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
 
@@ -102,9 +101,7 @@ class MainActivity : AppCompatActivity() {
         if (!checkShizuku()) {
             if (!Shizuku.pingBinder()) {
                 Toast.makeText(this, "Abra o Shizuku e ative a Depuração Wi-Fi", Toast.LENGTH_LONG).show()
-                try {
-                    startActivity(packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api"))
-                } catch (e: Exception) { Toast.makeText(this, "Shizuku não instalado", Toast.LENGTH_SHORT).show() }
+                try { startActivity(packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")) } catch (e: Exception) {}
             } else {
                 Shizuku.requestPermission(SHIZUKU_CODE)
             }
@@ -114,39 +111,34 @@ class MainActivity : AppCompatActivity() {
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
-
-        // Injeta o daemon
         injectDaemon()
     }
 
     private fun injectDaemon() {
         statusText.text = "Injetando Daemon..."
-        
-        // Pega o binário compilado pelo NDK na pasta nativeLibraryDir
         val nativeLib = File(applicationInfo.nativeLibraryDir, "liblunar_daemon.so")
         val cacheDaemon = File(cacheDir, "lunar_daemon")
-        
-        try {
-            nativeLib.copyTo(cacheDaemon, overwrite = true)
-        } catch (e: Exception) {
-            statusText.text = "Erro: Binário C++ não achado."
-            return
-        }
+        try { nativeLib.copyTo(cacheDaemon, overwrite = true) } catch (e: Exception) { statusText.text = "Erro: Binário não achado."; return }
 
         val cmd = arrayOf(
             "cp ${cacheDaemon.absolutePath} /data/local/tmp/lunar_daemon",
             "chmod 755 /data/local/tmp/lunar_daemon",
             "rm -f /data/local/tmp/lunar_esp",
             "setsid /data/local/tmp/lunar_daemon &",
-            "rm -rf /data/data/com.dts.freefireth/cache/*" // Anti-Blacklist
+            "rm -rf /data/data/com.dts.freefireth/cache/*"
         )
 
         Thread {
             try {
+                // Usando Reflection para contornar o 'private' do Shizuku
+                val method = Shizuku::class.java.getDeclaredMethod("newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java)
+                method.isAccessible = true
+
                 for (c in cmd) {
-                    val process = Shizuku.newProcess(arrayOf("sh", "-c", c), null, null)
+                    val process = method.invoke(null, arrayOf("sh", "-c", c), null, null) as Process
                     process.waitFor()
                 }
+                
                 runOnUiThread {
                     statusText.text = "Daemon rodando!"
                     startService(Intent(this, ModMenuService::class.java))
