@@ -29,9 +29,9 @@ class OverlayView(context: Context) : View(context) {
         val centerY = height / 2f
 
         for (p in players) {
-            // Isso é uma simulação visual. Para o ESP real, a ViewMatrix precisa ser lida.
-            // Como o C++ tá mandando dados, ele vai desenhar um quadrado no centro pra provar que funciona.
-            val dist = sqrt(p.x.pow(2) + p.y.pow(2) + p.z.pow(2))
+            // Conta de distância simples, sem o .pow() que deu erro
+            val dist = sqrt(p.x * p.x + p.y * p.y + p.z * p.z)
+            
             if (dist > 300f) continue 
 
             val size = (200f - (dist * 0.5f)).coerceAtLeast(30f)
