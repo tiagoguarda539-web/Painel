@@ -17,16 +17,16 @@ android {
 
         externalNativeBuild {
             cmake {
-                cppFlags "-std=c++17 -O3 -s"
-                abiFilters "arm64-v8a"
+                cppFlags += "-std=c++17 -O3 -s"
+                abiFilters += "arm64-v8a"
             }
         }
     }
 
     externalNativeBuild {
         cmake {
-            path "src/main/cpp/CMakeLists.txt"
-            version "3.22.1"
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 
